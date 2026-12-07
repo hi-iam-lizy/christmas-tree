@@ -1,0 +1,8 @@
+// Cloudflare Workers 배포 설정 (정적 파일만 올리는 Worker)
+// 크리스마스 편지 트리: /t/<트리주소> 는 index.html 로 열려요 (single-page-application)
+{
+  "name": "christmas-tree",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": ".", "not_found_handling": "single-page-application" },
+  "previews": {}
+}

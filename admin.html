@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>편지 트리 관리자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&display=swap">
+<style>
+:root{--bg:#eef6fc;--card:#fff;--ink:#14385a;--soft:#50708f;--line:#d6e6f3;--blue:#2f86c8;--deep:#1f5f99;--red:#c8323c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gowun Dodum",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+h1{font:700 32px/1.1 "Gaegu",sans-serif;margin:0 0 14px}
+h2{font:700 24px/1.1 "Gaegu",sans-serif;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+input{font:16px "Gowun Dodum",sans-serif;border:2px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;color:var(--ink);background:#fff}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;padding:8px 14px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.del{border-color:#f1c6ca;color:var(--red)}
+button.del.sure{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gate{max-width:420px;margin:12vh auto 0}
+.gate input{flex:1}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--soft);margin:4px 0 12px}
+.stats b{color:var(--ink);font-size:18px}
+.list{display:grid;gap:6px;max-height:70vh;overflow:auto}
+.tree{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.tree[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.tree .n{font-weight:700}
+.tree .c{color:var(--soft);font-size:13px;grid-column:1/-1;overflow-wrap:anywhere}
+.tree .k{font-variant-numeric:tabular-nums;white-space:nowrap}
+.letter{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.dot{width:18px;height:18px;border-radius:50%;margin-top:3px;box-shadow:inset -2px -3px 0 rgba(0,0,0,.18)}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;grid-column:2/3}
+.meta{color:var(--soft);font-size:13px}
+.empty{color:var(--soft);padding:16px 0}
+.note{color:var(--soft);font-size:13px;margin:8px 0 0}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+[hidden]{display:none !important}
+a{color:var(--deep)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <form class="card gate" id="gate">
+    <h1>편지 트리 관리자</h1>
+    <label for="ap" class="meta">관리자 암호</label>
+    <div class="row" style="margin-top:6px"><input type="password" id="ap" autocomplete="current-password"><button class="pri" id="go">들어가기</button></div>
+    <p class="note">관리자 암호는 Supabase 대시보드에서 정해요. 10분에 5번 틀리면 잠시 잠겨요.</p>
+  </form>
+
+  <main id="main" hidden>
+    <div class="row" style="justify-content:space-between"><h1 style="margin:0">편지 트리 관리자</h1><button id="out" type="button">나가기</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="grid">
+      <section class="card">
+        <div class="row" style="margin-bottom:10px"><input id="q" type="search" placeholder="이름, 트리 주소, 이메일로 찾기" style="flex:1"><button id="reload" type="button">새로고침</button></div>
+        <div class="list" id="list"></div>
+      </section>
+      <section class="card" id="detail"><p class="empty">왼쪽에서 트리를 고르면 편지가 보여요.</p></section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+{
+const sb=createClient('https://rjolxedlucixpwuftwuy.supabase.co','sb_publishable_t2AXd-DIprDETI3dk-IG8w_nFnFnY4_',{auth:{persistSession:false}});
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const SHAPE={ball:'공',bell:'종',sock:'양말',gift:'선물'},OPEN={instant:'바로 보기',christmas:'크리스마스에'};
+const fmt=d=>new Date(d).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+let pass='',trees=[],cur=null;
+let tt;function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),2400)}
+async function call(fn,args){
+  const {data,error}=await sb.rpc(fn,{p_pass:pass,...args});
+  if(error){toast(/too_many/.test(error.message)?'여러 번 틀려서 잠겼어요. 10분 뒤에 다시 해 주세요':'요청이 실패했어요');console.error(error);return null}
+  if(data&&data.error==='wrong_password'){toast('관리자 암호가 맞지 않아요');logout();return null}
+  return data;
+}
+function logout(){pass='';trees=[];cur=null;$('main').hidden=true;$('gate').hidden=false;$('ap').value='';$('ap').focus()}
+$('gate').addEventListener('submit',async e=>{e.preventDefault();pass=$('ap').value;if(!pass)return;
+  $('go').disabled=true;const d=await call('admin_list_trees',{});$('go').disabled=false;
+  if(!d)return;trees=d.trees||[];$('gate').hidden=true;$('main').hidden=false;renderList()});
+$('out').onclick=logout;
+$('reload').onclick=async()=>{const d=await call('admin_list_trees',{});if(d){trees=d.trees||[];renderList();if(cur)openTree(cur)}};
+$('q').addEventListener('input',renderList);
+function renderList(){
+  const q=$('q').value.trim().toLowerCase();
+  const total=trees.reduce((a,t)=>a+Number(t.letters||0),0);
+  $('stats').replaceChildren(...[['트리',trees.length],['편지',total],['이메일 등록',trees.filter(t=>t.email).length]].map(([k,v])=>{const s=el('span',null,k+' ');s.append(el('b',null,String(v)));return s}));
+  const rows=trees.filter(t=>!q||[t.name,t.id,t.email||''].some(v=>String(v).toLowerCase().includes(q)));
+  const list=$('list');list.replaceChildren();
+  if(!rows.length){list.append(el('p','empty','트리가 없어요.'));return}
+  for(const t of rows){
+    const b=el('button','tree');b.type='button';b.setAttribute('aria-pressed',cur===t.id);
+    b.append(el('span','n',t.name),el('span','k','편지 '+t.letters+'통'),el('span','c','/t/'+t.id+' · '+OPEN[t.open_mode]+' · '+(t.email||'이메일 없음')+' · '+fmt(t.created_at)));
+    b.onclick=()=>openTree(t.id);list.append(b);
+  }
+}
+async function openTree(id){
+  cur=id;renderList();const t=trees.find(x=>x.id===id);if(!t)return;
+  const box=$('detail');box.replaceChildren(el('p','empty','불러오는 중이에요'));
+  const d=await call('admin_read_tree',{p_id:id});if(!d||cur!==id)return;
+  const head=el('div','row');head.style.justifyContent='space-between';
+  const h=el('h2',null,t.name+'님의 트리');const a=el('a',null,'트리 열기');a.href='/t/'+t.id;a.target='_blank';a.rel='noopener';
+  head.append(h,a);
+  const info=el('p','meta','/t/'+t.id+' · '+OPEN[t.open_mode]+' · 이메일: '+(t.email||'없음'));
+  // 암호 다시 정하기
+  const rf=el('form','row');rf.style.margin='10px 0';
+  const np=el('input');np.type='text';np.placeholder='새 주인 암호 (4자 이상)';np.style.flex='1';np.autocomplete='off';
+  const rb=el('button',null,'주인 암호 다시 정하기');
+  rf.append(np,rb);
+  rf.addEventListener('submit',async e=>{e.preventDefault();if(np.value.length<4){toast('4자 이상으로 적어 주세요');return}
+    const r=await call('admin_reset_owner_password',{p_id:t.id,p_new:np.value});
+    if(r&&r.ok){toast('주인 암호를 바꿨어요. 주인에게 알려 주세요');np.value=''}else if(r&&r.error==='bad_password')toast('4자 이상으로 적어 주세요')});
+  const letters=d.letters||[];
+  const lh=el('h2',null,'편지 '+letters.length+'통');lh.style.marginTop='16px';
+  box.replaceChildren(head,info,rf,lh);
+  if(!letters.length){box.append(el('p','empty','아직 편지가 없어요.'));return}
+  for(const L of letters){
+    const row=el('div','letter');const dot=el('span','dot');dot.style.background=/^#[0-9a-f]{6}$/i.test(L.color)?L.color:'#ccc';
+    const top=el('div');top.append(el('b',null,L.nick),el('span','meta','  '+SHAPE[L.shape]+' · '+fmt(L.created_at)));
+    const del=el('button','del','삭제');del.type='button';
+    del.onclick=async()=>{if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='정말 삭제';setTimeout(()=>{del.classList.remove('sure');del.textContent='삭제'},3000);return}
+      const r=await call('admin_delete_letter',{p_letter:L.id});if(r&&r.ok){row.remove();t.letters--;renderList();toast('편지를 삭제했어요')}};
+    row.append(dot,top,del,el('div','msg',L.msg));box.append(row);
+  }
+}
+}
+</script>
+</body>
+</html>
