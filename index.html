@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>편지 트리 · 내 트리 구경하러 와!</title>
+<title>트꾸</title>
 <meta name="description" content="내 트리를 만들고 링크를 보내면, 친구들이 장식과 편지를 걸어 줘요. 편지는 12월 25일에 열려요.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="내 트리 구경하러 와!">
@@ -268,7 +268,7 @@ const THUMB={
  night:'<rect width="86" height="58" fill="#0e2246"/><circle cx="62" cy="18" r="8" fill="#f4f1e0"/><circle cx="66" cy="15" r="7" fill="#0e2246"/>'+[[12,10],[24,22],[38,8],[48,26],[78,30],[8,30],[30,34]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.2" fill="#fff"/>').join('')+'<rect y="42" width="86" height="16" fill="#24395e"/>'};
 function opts(id,name,list){$(id).innerHTML=list.map((o,i)=>'<input type="radio" name="'+name+'" id="'+name+i+'" value="'+o.k+'"><label for="'+name+i+'"><svg viewBox="0 0 86 58" aria-hidden="true">'+THUMB[o.k]+'</svg>'+o.n+'</label>').join('')}
 opts('bgs','bg',BGS);opts('times','tm',TIMES);opts('opens','op',OPENS);
-function setTitle(){$('title').textContent=role==='home'?'크리스마스 편지 트리':(settings.name||'친구')+'님의 트리'}
+function setTitle(){$('title').textContent=role==='home'?'크리스마스 편지 트리':(settings.name||'친구')+'님의 트리';document.title=role==='home'?'트꾸':(settings.name||'친구')+' 트꾸'}
 function openSettings(){
   const create=role!=='owner';
   $('setT').textContent=create?'내 트리 만들기':'트리 꾸미기';$('sSave').textContent=create?'이대로 만들기':'저장하기';
@@ -334,11 +334,11 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();
   mine={id:data.id,key:data.owner_key};store.set('lt_myTree',mine);location.href='/t/'+mine.id;
 });
 const treeUrl=()=>location.origin+'/t/'+treeId;
-const SHARE_T='내 트리 구경하러 와!';
+const SHARE_T='트꾸해줘!';const shareMsg=()=>SHARE_T+'\n'+treeUrl();
 function openShare(){$('shLink').textContent=SHARE_T+'\n'+treeUrl();openV('shareV')}
 async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('복사가 막혀 있어요. 글자를 길게 눌러 복사해 주세요')}}
-$('shCopy').onclick=()=>copyText(SHARE_T+' '+treeUrl(),'링크를 복사했어요');
-$('shShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:SHARE_T,text:SHARE_T,url:treeUrl()})}catch(e){}}else copyText(SHARE_T+' '+treeUrl(),'링크를 복사했어요')};
+$('shCopy').onclick=()=>copyText(shareMsg(),'링크를 복사했어요');
+$('shShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:SHARE_T,text:shareMsg()})}catch(e){}}else copyText(shareMsg(),'링크를 복사했어요')};
 $('shClose').onclick=()=>closeV('shareV');
 let cardCanvas=null,cardUrl='';
 $('shCard').onclick=async()=>{
@@ -352,7 +352,7 @@ $('cardClose').onclick=()=>closeV('cardV');
 $('cardSave').onclick=()=>{const a=document.createElement('a');a.href=cardUrl;a.download='my-letter-tree.jpg';document.body.append(a);a.click();a.remove()};
 $('cardShare').onclick=async()=>{
   try{const blob=await new Promise(r=>cardCanvas.toBlob(r,'image/jpeg',.9));const f=new File([blob],'my-letter-tree.jpg',{type:'image/jpeg'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:SHARE_T,text:SHARE_T+' '+treeUrl()});return}}catch(e){if(e&&e.name==='AbortError')return}
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:SHARE_T,text:shareMsg()});return}}catch(e){if(e&&e.name==='AbortError')return}
   toast('이 기기에서는 바로 공유가 안 돼요. 이미지를 저장한 뒤 보내 주세요');
 };
 $('sentClose').onclick=()=>closeV('sentV');
