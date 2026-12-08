@@ -112,7 +112,7 @@ body[data-time=night] .more a,body[data-time=night] .sub b{color:#9fd0ff}
   <header class="top">
     <div>
       <h1 id="title">크리스마스 편지 트리</h1>
-      <p class="sub">편지 <b id="count">0</b>통 · <span id="subNote">12월 25일에 열려요</span></p>
+      <p class="sub"><span id="countWrap">편지 <b id="count">0</b>통 · </span><span id="subNote">12월 25일에 열려요</span></p>
     </div>
     <div class="hd"><button class="chip" id="openSet" type="button">꾸미기</button><span class="dday" id="dday">D-0</span></div>
   </header>
@@ -308,7 +308,7 @@ function applyRole(){
   document.body.dataset.role=role;
   $('openSet').hidden=role==='home';$('openSet').textContent=role==='guest'?'내 트리':'꾸미기';
   $('openWrite').textContent=role==='owner'?'링크 보내고 편지 받기':role==='guest'?'장식 달고 편지 쓰기':'내 트리 만들기';
-  $('land').hidden=role!=='home';setTitle();updSub();
+  $('land').hidden=role!=='home';$('countWrap').hidden=role!=='owner';setTitle();updSub();
 }
 $('openSet').onclick=()=>{if(role==='owner')openSettings();else location.href=mine?'/t/'+mine.id:'/'};
 $('landGo').onclick=()=>{$('land').hidden=true;openSettings()};
@@ -681,7 +681,7 @@ const KINDS=['ball','bell','sock','gift'];
 // 공유 카드 (1080×1350, 손글씨 문구 + 트리 사진)
 async function makeCard(){
   // 한글 웹 글꼴은 글자 조각별로 내려받아서, 카드에 쓰는 글자를 지정해 불러와야 빠짐없이 그려져요
-  const T1='내 트리 구경하러 와!',T2=(settings.name||'나')+'님의 편지 트리 · 편지 '+letters.length+'통',T3=location.host+'/t/'+treeId;
+  const T1='내 트리 구경하러 와!',T2=(settings.name||'나')+'님의 트리',T3=location.host+'/t/'+treeId;
   try{await Promise.all([document.fonts.load('96px "Gamja Flower"',T1),document.fonts.load('54px "Gamja Flower"',T2),document.fonts.load('34px "Gowun Dodum"',T3)]);await document.fonts.ready}catch(e){}
   const night=tcfg===TIME.night,W=cv.width,H=cv.height,tw=900,th=780,ta=tw/th;
   let sw,sh;if(W/H>ta){sh=H;sw=H*ta}else{sw=W;sh=W/ta}
