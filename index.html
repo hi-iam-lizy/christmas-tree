@@ -633,7 +633,7 @@ function focusOn(p){
 }
 
 // 모델 불러오기 (트리 + 장식 4종). 압축 트리 → 덜 압축한 트리 → 원본 순서로 시도
-const TREES=['/assets/tree.glb','/assets/tree_f.glb'];
+const TREES=['/assets/tree.glb','/assets/tree_f.glb','/assets/tree_o.glb'];
 const loader=new GLTFLoader(),prog={},errs=[];
 function showProg(){let l=0,t=0;for(const k in prog){l+=prog[k].loaded;t+=prog[k].total||prog[k].loaded}$('lp').textContent=t?Math.round(l/t*100)+'%':''}
 const get=(u,k)=>new Promise((res,rej)=>loader.load(u,g=>res(g.scene),e=>{prog[k]=e;showProg()},rej));
