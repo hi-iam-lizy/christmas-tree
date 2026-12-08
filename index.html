@@ -445,7 +445,7 @@ scene.background=new THREE.Color(0xeaf4fb);
 scene.fog=new THREE.Fog(0xeaf4fb,14,42);
 const pmrem=new THREE.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
-const camera=new THREE.PerspectiveCamera(38,1,0.05,50);
+const camera=new THREE.PerspectiveCamera(38,1,0.05,150);
 camera.position.set(0,1.7,5);
 const controls=new OrbitControls(camera,cv);
 controls.target.set(0,1.35,0);controls.enablePan=false;controls.enableDamping=true;
@@ -680,7 +680,9 @@ const KINDS=['ball','bell','sock','gift'];
 
 // 공유 카드 (1080×1350, 손글씨 문구 + 트리 사진)
 async function makeCard(){
-  try{await Promise.all(['96px "Gamja Flower"','34px "Gowun Dodum"'].map(f=>document.fonts.load(f)))}catch(e){}
+  // 한글 웹 글꼴은 글자 조각별로 내려받아서, 카드에 쓰는 글자를 지정해 불러와야 빠짐없이 그려져요
+  const T1='내 트리 구경하러 와!',T2=(settings.name||'나')+'님의 편지 트리 · 편지 '+letters.length+'통',T3=location.host+'/t/'+treeId;
+  try{await Promise.all([document.fonts.load('96px "Gamja Flower"',T1),document.fonts.load('54px "Gamja Flower"',T2),document.fonts.load('34px "Gowun Dodum"',T3)]);await document.fonts.ready}catch(e){}
   const night=tcfg===TIME.night,W=cv.width,H=cv.height,tw=900,th=780,ta=tw/th;
   let sw,sh;if(W/H>ta){sh=H;sw=H*ta}else{sw=W;sh=W/ta}
   const need=3.4/(sh/H),dist=need/2/Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
@@ -695,9 +697,9 @@ async function makeCard(){
   g.save();g.beginPath();g.roundRect(90,280,tw,th,16);g.clip();g.drawImage(cv,(W-sw)/2,(H-sh)/2,sw,sh,90,280,tw,th);g.restore();
   renderer.render(scene,camera);
   g.textAlign='center';
-  g.fillStyle=night?'#ffffff':'#14385a';g.font='96px "Gamja Flower", cursive';g.fillText('내 트리 구경하러 와!',540,178);
-  g.fillStyle='#1d3b5a';g.font='54px "Gamja Flower", cursive';g.fillText((settings.name||'나')+'님의 편지 트리 · 편지 '+letters.length+'통',540,1152);
-  g.fillStyle=night?'rgba(255,255,255,.85)':'#3f6283';g.font='34px "Gowun Dodum", sans-serif';g.fillText(location.host+'/t/'+treeId,540,1290);
+  g.fillStyle=night?'#ffffff':'#14385a';g.font='96px "Gamja Flower", cursive';g.fillText(T1,540,178);
+  g.fillStyle='#1d3b5a';g.font='54px "Gamja Flower", cursive';g.fillText(T2,540,1152);
+  g.fillStyle=night?'rgba(255,255,255,.85)':'#3f6283';g.font='34px "Gowun Dodum", sans-serif';g.fillText(T3,540,1290);
   return C;
 }
 
