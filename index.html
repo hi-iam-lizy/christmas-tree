@@ -51,6 +51,7 @@ legend,.lab{font-size:14px;margin-bottom:8px;display:block;color:#50708f}
 .pick{display:flex;gap:8px;flex-wrap:wrap}
 .pick input{position:absolute;opacity:0;pointer-events:none}
 .pick label{display:grid;place-items:center;gap:2px;min-width:74px;min-height:64px;padding:6px;border:2px solid #d6e6f3;border-radius:14px;background:#fff;cursor:pointer;font-size:12px}
+.pick input:disabled+label{opacity:.35;cursor:not-allowed}
 .pick input:checked+label{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
 .pick input:focus-visible+label{outline:3px solid var(--blue)}
 .spr{display:block;width:56px;height:56px;background:url(/assets/ornaments.jpg) no-repeat;background-size:392px 224px;border-radius:10px}
@@ -246,7 +247,7 @@ let letters=[],openMap={},modelsReady=false;
 
 // ---------- 트리 설정 (주인) ----------
 const SKEY='letterTreeSettings1';
-const BGS=[{k:'hill',n:'눈 언덕'},{k:'forest',n:'눈 덮인 숲'},{k:'lake',n:'얼어붙은 호수'}];
+const BGS=[{k:'hill',n:'눈 언덕'},{k:'forest',n:'눈 덮인 숲'},{k:'lake',n:'얼어붙은 호수'},{k:'nyc',n:'뉴욕 크리스마스'}];
 const TIMES=[{k:'day',n:'낮'},{k:'night',n:'밤'}];
 const OPENS=[{k:'instant',n:'바로바로 보기'},{k:'christmas',n:'크리스마스에 몰아보기'}];
 let settings={name:'',bg:'hill',time:'day',open:'christmas'};
@@ -254,6 +255,7 @@ document.body.dataset.time='day';
 const SKY='<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f93d6"/><stop offset="1" stop-color="#cfe8f7"/></linearGradient></defs><rect width="86" height="58" fill="url(#gs)"/>';
 const TINY='<path d="M43 20l-6 13h3l-5 9h16l-5-9h3z" fill="#24503a"/>';
 const THUMB={
+ nyc:'<rect width="86" height="58" fill="#120830"/><rect x="16" y="0" width="54" height="50" fill="#4a22a8"/>'+[20,29,38,47,56,65].map(x=>'<rect x="'+x+'" y="0" width="2.5" height="50" fill="#7d55e6"/>').join('')+'<path d="M43 9l-15 37h30z" fill="#1d3d2c"/>'+[[41,20,'#ff5a5a'],[46,25,'#ffd24a'],[38,30,'#4ac8ff'],[49,33,'#ff7ad9'],[34,40,'#7dff8a'],[44,38,'#ffd24a'],[52,42,'#4ac8ff'],[40,44,'#ff9a3c'],[46,15,'#fff']].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.7" fill="'+p[2]+'"/>').join('')+'<circle cx="43" cy="8" r="3.2" fill="#fff"/><rect y="46" width="86" height="12" fill="#23183f"/><path d="M14 58l9-16 4 16zM72 58l-9-16-4 16z" fill="#6fb8ff" opacity=".5"/>',
  hill:SKY+'<path d="M0 40 Q30 28 86 36 V58 H0z" fill="#f6fafd"/>'+TINY,
  forest:SKY+'<rect y="38" width="86" height="20" fill="#f6fafd"/>'+[4,14,24,58,68,78].map((x,i)=>'<path d="M'+x+' '+(26+i%2*4)+'l-6 14h12z" fill="#2d5a43"/>').join('')+TINY,
  lake:SKY+'<path d="M0 36l14-14 12 12 14-16 16 16 12-10 18 12z" fill="#dde7f0"/><rect y="36" width="86" height="22" fill="#f6fafd"/><ellipse cx="43" cy="47" rx="40" ry="7" fill="#b4d4ea"/>'+TINY,
@@ -271,11 +273,13 @@ function openSettings(){
   document.querySelector('input[name=bg][value='+settings.bg+']').checked=true;
   document.querySelector('input[name=tm][value='+settings.time+']').checked=true;
   document.querySelector('input[name=op][value='+settings.open+']').checked=true;
+  lockTime();
   $('passRow').hidden=!create;$('pass').value='';
   openV('setV');if(create)setTimeout(()=>$('owner').focus(),60);
 }
 const picked=()=>({bg:document.querySelector('input[name=bg]:checked').value,time:document.querySelector('input[name=tm]:checked').value,open:document.querySelector('input[name=op]:checked').value});
-$('bgs').addEventListener('change',()=>applyBg(picked().bg));
+function lockTime(){const ny=document.querySelector('input[name=bg]:checked').value==='nyc';document.querySelectorAll('input[name=tm]').forEach(i=>i.disabled=ny)}
+$('bgs').addEventListener('change',()=>{lockTime();applyBg(picked().bg)});
 $('times').addEventListener('change',()=>applyTime(picked().time));
 $('sCancel').onclick=()=>{applyBg(settings.bg);applyTime(settings.time);closeV('setV')};
 $('sf').addEventListener('submit',async e=>{e.preventDefault();
@@ -516,6 +520,26 @@ const BUILD={
     }
     g.add(trunks,...tiers,caps);return g;
   },
+  nyc(){
+    const g=new THREE.Group();
+    const plaza=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshStandardMaterial({color:0x2a2340,roughness:.5,metalness:.15}));
+    plaza.rotation.x=-Math.PI/2;plaza.receiveShadow=true;g.add(plaza);
+    const fac=(()=>{const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');
+      const gr=x.createLinearGradient(0,0,0,1024);gr.addColorStop(0,'#0e0626');gr.addColorStop(.55,'#35168a');gr.addColorStop(1,'#6a38e0');x.fillStyle=gr;x.fillRect(0,0,512,1024);
+      for(let i=0;i<9;i++){const px=14+i*58,pg=x.createLinearGradient(px,0,px+24,0);pg.addColorStop(0,'rgba(140,100,255,.1)');pg.addColorStop(.5,'rgba(200,160,255,.55)');pg.addColorStop(1,'rgba(140,100,255,.1)');x.fillStyle=pg;x.fillRect(px,0,24,1024)}
+      sd=31;for(let r=0;r<40;r++)for(let k=0;k<8;k++){if(rnd()<.16){x.fillStyle=rnd()<.6?'rgba(255,214,150,.9)':'rgba(220,200,255,.75)';x.fillRect(42+k*58,16+r*25,14,10)}}
+      const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+    const tower=new THREE.Mesh(new THREE.BoxGeometry(16,36,5),new THREE.MeshBasicMaterial({map:fac,fog:false}));tower.position.set(0,18,-13);g.add(tower);
+    const dark=new THREE.MeshBasicMaterial({color:0x170c33,fog:false});
+    [[-17,-18,10,46],[17,-17,9,40],[-29,-24,11,30],[29,-25,11,52]].forEach(([x,z,w,h])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,6),dark);b.position.set(x,h/2,z);g.add(b)});
+    const beamM=new THREE.MeshBasicMaterial({color:0x6fb8ff,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+    const beamG=new THREE.CylinderGeometry(.95,.05,7,20,1,true);beamG.translate(0,3.5,0);
+    const lampM=new THREE.MeshBasicMaterial({color:0xd8ecff});
+    [-3.3,-2,2,3.3].forEach(x=>{const b=new THREE.Mesh(beamG,beamM);b.position.set(x,0,2.3);b.rotation.set(-.35,0,(x<0?1:-1)*.22);g.add(b);
+      const l=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),lampM);l.position.set(x,.09,2.3);g.add(l)});
+    const wash=new THREE.PointLight(0x8a5cff,5,24,1.1);wash.position.set(0,6,-6);g.add(wash);
+    return g;
+  },
   lake(){
     const g=new THREE.Group();g.add(groundMesh(flatH));
     const ice=new THREE.Mesh(new THREE.RingGeometry(4.6,26,72,1),new THREE.MeshStandardMaterial({color:0xb4d4ea,roughness:.12,metalness:.25}));
@@ -525,23 +549,27 @@ const BUILD={
     return g;
   }
 };
-const envs={};
-function applyBg(k){if(!BUILD[k])k='hill';if(!envs[k]){envs[k]=BUILD[k]();scene.add(envs[k])}for(const n in envs)envs[n].visible=n===k;applyEnvI()}
+let tree=null,needles=null,box=null,lights=[];
+const envs={};let curBg='hill',curTime='day';
+function applyBg(k){if(!BUILD[k])k='hill';curBg=k;if(!envs[k]){envs[k]=BUILD[k]();scene.add(envs[k])}for(const n in envs)envs[n].visible=n===k;
+  snow.visible=k!=='nyc';confetti.visible=k==='nyc';ensureTreeFx();applyTime(curTime)}
 const TIME={
   day:{cl:.75,oe:.1,bg:0xeaf4fb,fog:[0xeaf4fb,14,42],hs:0xbfe3ff,hg:0xffffff,hi:.95,sc:0xfff4e2,si:2.6,exp:1,env:1,lb:.8,la:.5,warm:0},
-  night:{cl:.9,oe:.3,bg:0x0b1a33,fog:[0x0f2140,9,36],hs:0x4a66a0,hg:0x1a2744,hi:.6,sc:0xa9c4ff,si:.8,exp:1.15,env:.3,lb:2.4,la:1,warm:2.6}};
+  night:{cl:.9,oe:.3,bg:0x0b1a33,fog:[0x0f2140,9,36],hs:0x4a66a0,hg:0x1a2744,hi:.6,sc:0xa9c4ff,si:.8,exp:1.15,env:.3,lb:2.4,la:1,warm:2.6},
+  nyc:{cl:.95,oe:.32,bg:0x0a0618,fog:[0x150a2e,14,44],hs:0x7a5cc8,hg:0x1a1030,hi:.55,sc:0xc9b6ff,si:.6,exp:1.15,env:.35,lb:2.6,la:1.1,warm:2.4}};
 let tcfg=TIME.day,envF=1;
 function applyEnvI(){scene.traverse(o=>{const m=o.material;if(m&&m.isMeshStandardMaterial){if(m.userData.envBase===undefined)m.userData.envBase=m.envMapIntensity;m.envMapIntensity=m.userData.envBase*envF}})}
 const mcache=new Map();
 function applyTime(k){
-  if(!TIME[k])k='day';const c=tcfg=TIME[k];
+  if(k!=='day'&&k!=='night')k='day';curTime=k;if(curBg==='nyc')k='nyc';const c=tcfg=TIME[k];
   scene.background.set(c.bg);scene.fog.color.set(c.fog[0]);scene.fog.near=c.fog[1];scene.fog.far=c.fog[2];
   hemi.color.set(c.hs);hemi.groundColor.set(c.hg);hemi.intensity=c.hi;sun.color.set(c.sc);sun.intensity=c.si;
   renderer.toneMappingExposure=c.exp;warm.intensity=c.warm;camLight.intensity=c.cl;
   for(const m of mcache.values())m.emissiveIntensity=c.oe;
-  if(k==='night'&&!skyTex.night)skyTex.night=skyCanvas(true);
-  sky.material.map=skyTex[k];sky.material.needsUpdate=true;
-  envF=c.env;applyEnvI();document.body.dataset.time=k;snowMat.uniforms.uNight.value=k==='night'?1:0;
+  const dk=k==='day'?'day':'night';
+  if(dk==='night'&&!skyTex.night)skyTex.night=skyCanvas(true);
+  sky.material.map=skyTex[dk];sky.material.needsUpdate=true;
+  envF=c.env;applyEnvI();document.body.dataset.time=dk;snowMat.uniforms.uNight.value=dk==='night'?1:0;
 }
 const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
 // 반짝이며 내리는 눈 (눈송이마다 다른 박자로 빛남)
@@ -554,6 +582,40 @@ const snowMat=new THREE.ShaderMaterial({
   fragmentShader:'uniform float uNight;varying float vTw;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float core=smoothstep(.5,.04,d)*(.55+.45*vTw);float cx=smoothstep(.05,0.,abs(p.x))*smoothstep(.5,0.,abs(p.y));float cy=smoothstep(.05,0.,abs(p.y))*smoothstep(.5,0.,abs(p.x));float a=max(core,(cx+cy)*vTw);if(a<.02)discard;vec3 col=mix(vec3(.88,.94,1.),vec3(1.),vTw);gl_FragColor=vec4(col,min(1.,a*(.9+.3*uNight)));}',
   transparent:true,depthWrite:false});
 const snow=new THREE.Points(snowG,snowMat);snow.frustumCulled=false;scene.add(snow);
+// 뉴욕 배경: 눈 대신 색종이(컨페티)
+const CN=240,CONF_COLORS=[0xff4d6d,0xffd24a,0x4ac8ff,0x7dff8a,0xff7ad9,0xffffff,0xb48cff,0xff9a3c];
+const confetti=new THREE.InstancedMesh(new THREE.PlaneGeometry(.055,.03),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false}),CN);
+confetti.frustumCulled=false;confetti.visible=false;scene.add(confetti);
+const cf=[];{const col=new THREE.Color();for(let i=0;i<CN;i++){cf.push({p:new THREE.Vector3((Math.random()-.5)*8,Math.random()*4.5,(Math.random()-.5)*8),v:.25+Math.random()*.35,ax:new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),sp:3+Math.random()*5,ph:Math.random()*6.28});confetti.setColorAt(i,col.setHex(CONF_COLORS.at(i%CONF_COLORS.length)))}}
+const _cm=new THREE.Matrix4(),_cq=new THREE.Quaternion(),_cs=new THREE.Vector3(1,1,1);
+function stepConfetti(dt,t){for(let i=0;i<CN;i++){const c=cf.at(i);c.p.y-=c.v*dt;c.p.x+=Math.sin(t*1.3+c.ph)*.004;if(c.p.y<0){c.p.y=4.5;c.p.x=(Math.random()-.5)*8;c.p.z=(Math.random()-.5)*8}
+  _cq.setFromAxisAngle(c.ax,t*c.sp+c.ph);confetti.setMatrixAt(i,_cm.compose(c.p,_cq,_cs))}confetti.instanceMatrix.needsUpdate=true}
+stepConfetti(0,0);
+// 뉴욕 배경: 트리를 촘촘히 덮는 알록달록 전구 + 꼭대기 별빛
+let treeFx=null;
+const fxMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uScale:{value:400}},
+  vertexShader:'attribute float aPhase;attribute vec3 aColor;uniform float uTime;uniform float uScale;varying vec3 vC;varying float vB;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vB=.55+.45*sin(uTime*(1.2+aPhase*2.)+aPhase*6.2832);vC=aColor;gl_PointSize=.05*uScale*(.8+vB*.5)/-mv.z;gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'varying vec3 vC;varying float vB;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.0,d);if(a<.02)discard;gl_FragColor=vec4(vC*(.6+vB*.9)+vec3(.25)*pow(a,4.),a*vB);}',
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+function ensureTreeFx(){
+  if(treeFx){treeFx.visible=curBg==='nyc';return}
+  if(curBg!=='nyc'||!tree||!needles)return;
+  const N=650,pos=new Float32Array(N*3),col=new Float32Array(N*3),ph=new Float32Array(N),H=box.max.y-box.min.y,c=new THREE.Color();
+  const pal=[0xff4d4d,0xffd24a,0x4ac8ff,0xff7ad9,0x7dff8a,0xffffff,0xff9a3c],rc=new THREE.Raycaster();
+  for(let i=0;i<N;i++){const th=Math.random()*Math.PI*2,y=box.min.y+H*(.06+Math.random()*.86);
+    const dir=new THREE.Vector3(-Math.sin(th),0,-Math.cos(th));rc.set(new THREE.Vector3(Math.sin(th)*3,y,Math.cos(th)*3),dir);
+    const h=rc.intersectObject(needles,true)[0];let p;
+    if(h)p=h.point.clone().addScaledVector(dir,-.012);else{const rad=Math.max(.06,.6*(box.max.y-y)/H);p=new THREE.Vector3(Math.sin(th)*rad,y,Math.cos(th)*rad)}
+    pos.set([p.x,p.y,p.z],i*3);c.setHex(pal.at(i%pal.length));col.set([c.r,c.g,c.b],i*3);ph[i]=Math.random()}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aColor',new THREE.BufferAttribute(col,3));g.setAttribute('aPhase',new THREE.BufferAttribute(ph,1));
+  const pts=new THREE.Points(g,fxMat);pts.frustumCulled=false;
+  const sc=document.createElement('canvas');sc.width=sc.height=128;const x=sc.getContext('2d');
+  const rg=x.createRadialGradient(64,64,0,64,64,64);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.25,'rgba(255,250,220,.6)');rg.addColorStop(1,'rgba(255,240,200,0)');x.fillStyle=rg;x.fillRect(0,0,128,128);
+  x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r=i%2?40:62;x.beginPath();x.moveTo(64,64);x.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r);x.stroke()}
+  const star=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sc),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  star.scale.setScalar(.75);star.position.set(0,box.max.y-.05,0);
+  treeFx=new THREE.Group();treeFx.add(pts,star);scene.add(treeFx);treeFx.visible=curBg==='nyc';
+}
 applyBg(settings.bg);applyTime(settings.time);
 
 // 장식 모델 (가볍게 줄인 GLB, 흑백 텍스처에 색을 입힘)
@@ -587,7 +649,6 @@ function makeOrn(L){
 // 무작위(편지마다 고정)
 function rng(str){let h=1779033703;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 
-let tree=null,needles=null,box=null,lights=[];
 const orns=[],ray=new THREE.Raycaster();
 function place(L){
   const r=rng(L.id),H=box.max.y-box.min.y;let best=null,bd=-1;
@@ -652,7 +713,7 @@ function setupTree(t){
     if(/Pine/i.test(mn))needles=o;
     if(/xmaslights/i.test(mn)){o.material=o.material.clone();o.material.emissive=new THREE.Color(0xffd08a);lights.push(o.material)}
     if(/gold/i.test(mn)){o.material.emissive=new THREE.Color(0x6a4a10)}});
-  scene.add(tree);applyEnvI();
+  scene.add(tree);applyEnvI();ensureTreeFx();
 }
 async function loadTree(){
   for(const u of TREES){
@@ -683,7 +744,7 @@ async function makeCard(){
   // 한글 웹 글꼴은 글자 조각별로 내려받아서, 카드에 쓰는 글자를 지정해 불러와야 빠짐없이 그려져요
   const T1='내 트리 구경하러 와!',T2=(settings.name||'나')+'님의 트리',T3=location.host+'/t/'+treeId;
   try{await Promise.all([document.fonts.load('96px "Gamja Flower"',T1),document.fonts.load('54px "Gamja Flower"',T2),document.fonts.load('34px "Gowun Dodum"',T3)]);await document.fonts.ready}catch(e){}
-  const night=tcfg===TIME.night,W=cv.width,H=cv.height,tw=900,th=780,ta=tw/th;
+  const night=tcfg!==TIME.day,W=cv.width,H=cv.height,tw=900,th=780,ta=tw/th;
   let sw,sh;if(W/H>ta){sh=H;sw=H*ta}else{sw=W;sh=W/ta}
   const need=3.4/(sh/H),dist=need/2/Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   const cam=camera.clone();cam.position.set(0,1.5,dist);cam.lookAt(0,1.4,0);cam.updateMatrixWorld();
@@ -739,7 +800,7 @@ $('wf').addEventListener('submit',async e=>{
 });
 
 // 크기 맞추기
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);snowMat.uniforms.uScale.value=h*renderer.getPixelRatio()/2;camera.aspect=w/h;camera.updateProjectionMatrix();
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);snowMat.uniforms.uScale.value=fxMat.uniforms.uScale.value=h*renderer.getPixelRatio()/2;camera.aspect=w/h;camera.updateProjectionMatrix();
   const far=w/h<.7?6.2:5;if(!resize.done){camera.position.set(0,1.75,far);resize.done=1}}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 
@@ -753,9 +814,11 @@ renderer.setAnimationLoop(()=>{
     camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(s));if(camAnim.t>=1)camAnim=null}
   controls.update();
   if(!still){
+    if(curBg==='nyc'){stepConfetti(dt,t);fxMat.uniforms.uTime.value=t;if(treeFx&&treeFx.children[1])treeFx.children[1].material.rotation=t*.15}
+    else{
     const a=snowG.attributes.position.array;
     for(let i=0;i<SN;i++){a[i*3+1]-=snowV[i]*dt;a[i*3]+=Math.sin(t*.8+snowP[i]*6.28)*.0025;a[i*3+2]+=Math.cos(t*.6+snowP[i]*6.28)*.0015;if(a[i*3+1]<0){a[i*3+1]=4.5;a[i*3]=(Math.random()-.5)*8;a[i*3+2]=(Math.random()-.5)*8}}
-    snowG.attributes.position.needsUpdate=true;snowMat.uniforms.uTime.value=t;
+    snowG.attributes.position.needsUpdate=true;snowMat.uniforms.uTime.value=t;}
     if(tcfg.warm)warm.intensity=tcfg.warm*(1+Math.sin(t*1.7)*.12);
     lights.forEach((m,i)=>m.emissiveIntensity=tcfg.lb+Math.sin(t*2.4+i*2.1)*tcfg.la);
   }
