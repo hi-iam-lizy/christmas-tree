@@ -35,7 +35,6 @@ h1{font:700 26px/1.1 "Gaegu",sans-serif;margin:0;white-space:nowrap;overflow:hid
 .stage{position:relative;overflow:hidden;touch-action:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:15px;text-align:center;padding:20px}
-.tip{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:12px;color:var(--soft);pointer-events:none;opacity:.85}
 .bar{padding:10px max(4vw,16px) calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center}
 button{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -120,7 +119,6 @@ body[data-time=night] .more a,body[data-time=night] .sub b{color:#9fd0ff}
   <main class="stage" id="stage">
     <canvas id="cv" aria-label="크리스마스 트리 3D 화면"></canvas>
     <div class="load" id="load">트리를 세우는 중이에요 <span id="lp">0%</span></div>
-    <p class="tip">손가락으로 돌려 보고, 장식을 누르면 편지가 열려요</p>
   </main>
   <footer class="bar"><button class="cta" id="openWrite" disabled>장식 달고 편지 쓰기</button></footer>
 </div>
