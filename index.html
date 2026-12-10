@@ -184,7 +184,8 @@ body[data-time=night] .more a,body[data-time=night] .sub b{color:#9fd0ff}
     <span class="spr big" id="sentSpr"></span>
     <h2 id="seT">편지가 걸렸어요!</h2>
     <p class="note" id="sentMsg"></p>
-    <div class="row"><button class="ghost" id="sentClose" type="button">트리 더 보기</button><button class="cta" id="sentMake" type="button">나도 트리 만들기</button></div>
+    <p class="note s" id="sentInvite">이 트리랑 같은 배경으로, 1분이면 내 트리를 만들 수 있어요.</p>
+    <div class="row"><button class="ghost" id="sentClose" type="button">트리 더 보기</button><button class="cta" id="sentMake" type="button">나도 편지 받아볼래</button></div>
   </div>
 </div>
 
@@ -200,13 +201,20 @@ body[data-time=night] .more a,body[data-time=night] .sub b{color:#9fd0ff}
     <div class="row"><button type="button" class="ghost" id="sCancel">취소</button><button class="cta" id="sSave">이대로 만들기</button></div>
   </form>
 </div>
+<div class="veil" id="reV">
+  <div class="sheet center" role="dialog" aria-labelledby="reT">
+    <h2 id="reT">새 편지가 걸렸어요!</h2>
+    <p class="note" id="reMsg"></p>
+    <div class="row"><button class="ghost" id="reLater" type="button">나중에</button><button class="cta" id="reGo" type="button">링크 다시 올리기</button></div>
+  </div>
+</div>
 <div class="veil" id="emailV">
   <form class="sheet" id="ef" novalidate>
     <h2>트리를 만들었어요!</h2>
     <p class="note">암호 복구나 편지 알림을 위해 이메일을 등록해 주세요.</p>
     <p class="note" style="color:#c8323c;font-weight:700">입력하지 않으면 암호를 잊었을 때 복구할 수 없어요.</p>
     <div class="field"><label class="lab" for="email">메일 주소</label><input type="email" id="email" autocomplete="email" inputmode="email" placeholder="name@example.com"></div>
-    <p class="note s">메일은 암호 복구와 알림에만 써요.</p>
+    <p class="note s">수집 항목: 메일 주소 · 목적: 암호 복구, 크리스마스 편지 열림 알림 · 보관: 2027년 1월 31일까지 보관 후 삭제. 등록하지 않아도 트리는 그대로 쓸 수 있어요(암호 복구만 안 돼요). 등록하면 이 내용에 동의한 것으로 봐요.</p>
     <div class="row"><button type="button" class="ghost" id="eSkip">등록 안 할래요</button><button class="cta" id="eSave">이메일 등록</button></div>
   </form>
 </div>
@@ -242,6 +250,12 @@ let treeId=pm?pm[1]:null;
 if(!treeId&&mine){location.replace('/t/'+mine.id)}
 let role=treeId?(mine&&mine.id===treeId?'owner':'guest'):'home';
 let letters=[],openMap={},modelsReady=false;
+// ---------- 방문 기록 (어느 채널에서 왔는지, 버튼을 눌렀는지만 익명으로 셉니다) ----------
+const VID=(()=>{let v=store.get('lt_vid');if(!v){v=Math.random().toString(36).slice(2,12);store.set('lt_vid',v)}return v})();
+const CH=(()=>{const q=new URLSearchParams(location.search).get('c');if(q)return q.replace(/[^a-z0-9_-]/gi,'').slice(0,16)||'direct';const ua=navigator.userAgent;
+  if(/Barcelona/i.test(ua))return 'threads';if(/Instagram/i.test(ua))return 'instagram';if(/KAKAOTALK/i.test(ua))return 'kakao';if(/FBAN|FBAV/i.test(ua))return 'facebook';if(/NAVER/i.test(ua))return 'naver';
+  try{const r=document.referrer;if(r){const h=new URL(r).hostname;if(h&&h!==location.hostname)return h.replace(/^www\./,'').slice(0,16)}}catch(e){}return 'direct'})();
+function track(kind){try{sb.rpc('log_event',{p_kind:kind,p_tree:treeId,p_role:role,p_ch:CH,p_vid:VID}).then(()=>{},()=>{})}catch(e){}}
 
 // ---------- 트리 설정 (주인) ----------
 const SKEY='letterTreeSettings1';
@@ -298,7 +312,7 @@ $('sf').addEventListener('submit',async e=>{e.preventDefault();
       treeId=mine.id;history.replaceState(null,'','/t/'+treeId);
       letters=[];openMap={};if(modelsReady)rebuild();updCount();
       role='owner';settings={name,bg:p.bg,time:p.time,open:p.open};applyRole();closeV('setV');
-      openV('emailV');setTimeout(()=>$('email').focus(),80);
+      track('created');openV('emailV');setTimeout(()=>$('email').focus(),80);
     }else{
       const {error}=await sb.rpc('update_tree',{p_id:treeId,p_key:mine.key,p_name:name,p_bg:p.bg,p_time:p.time,p_open:p.open});if(error)throw error;
       settings={name,bg:p.bg,time:p.time,open:p.open};setTitle();updSub();closeV('setV');toast('저장했어요');openMap={};if(isOpen())loadOpen();
@@ -317,7 +331,7 @@ function applyRole(){
   $('land').hidden=role!=='home';$('countWrap').hidden=role!=='owner';setTitle();updSub();
 }
 $('openSet').onclick=()=>{if(role==='owner')openSettings();else location.href=mine?'/t/'+mine.id:'/'};
-$('landGo').onclick=()=>{$('land').hidden=true;openSettings()};
+$('landGo').onclick=()=>{track('make_click');$('land').hidden=true;openSettings()};
 $('landLogin').onclick=()=>{openV('loginV');setTimeout(()=>$('lname').focus(),60)};
 $('lCancel').onclick=()=>closeV('loginV');
 $('lf').addEventListener('submit',async e=>{e.preventDefault();
@@ -335,8 +349,8 @@ const treeUrl=()=>location.origin+'/t/'+treeId;
 const SHARE_T='트꾸해줘!';const shareMsg=()=>SHARE_T+'\n'+treeUrl();
 function openShare(){$('shLink').textContent=SHARE_T+'\n'+treeUrl();openV('shareV')}
 async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('복사가 막혀 있어요. 글자를 길게 눌러 복사해 주세요')}}
-$('shCopy').onclick=()=>copyText(shareMsg(),'링크를 복사했어요');
-$('shShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:SHARE_T,text:shareMsg()})}catch(e){}}else copyText(shareMsg(),'링크를 복사했어요')};
+$('shCopy').onclick=()=>{track('share');copyText(shareMsg(),'링크를 복사했어요')};
+$('shShare').onclick=async()=>{track('share');if(navigator.share){try{await navigator.share({title:SHARE_T,text:shareMsg()})}catch(e){}}else copyText(shareMsg(),'링크를 복사했어요')};
 $('shClose').onclick=()=>closeV('shareV');
 let cardCanvas=null,cardUrl='';
 $('shCard').onclick=async()=>{
@@ -354,7 +368,7 @@ $('cardShare').onclick=async()=>{
   toast('이 기기에서는 바로 공유가 안 돼요. 이미지를 저장한 뒤 보내 주세요');
 };
 $('sentClose').onclick=()=>closeV('sentV');
-$('sentMake').onclick=()=>{location.href=mine?'/t/'+mine.id:'/'};
+$('sentMake').onclick=()=>{if(mine){location.href='/t/'+mine.id;return}track('make_click');try{sessionStorage.setItem('lt_start',JSON.stringify({bg:settings.bg,time:settings.time}))}catch(e){}location.href='/?make=1'};
 // 알림 메일
 $('eSkip').onclick=()=>{closeV('emailV');openShare()};
 $('ef').addEventListener('submit',async e=>{e.preventDefault();
@@ -368,6 +382,12 @@ $('ef').addEventListener('submit',async e=>{e.preventDefault();
 });
 
 // ---------- 서버에서 트리·편지 불러오기 ----------
+function startFromInvite(){
+  if(role!=='home'||!new URLSearchParams(location.search).has('make'))return;
+  let st=null;try{st=JSON.parse(sessionStorage.getItem('lt_start')||'null');sessionStorage.removeItem('lt_start')}catch(e){}
+  if(st&&BGS.some(b=>b.k===st.bg)){settings.bg=st.bg;settings.time=st.time==='night'?'night':'day';applyBg(settings.bg);applyTime(settings.time)}
+  history.replaceState(null,'','/');$('land').hidden=true;openSettings();
+}
 async function loadTreeData(){
   if(!treeId)return;
   const {data:t,error}=await sb.from('trees').select('id,name,bg,time_of_day,open_mode').eq('id',treeId).maybeSingle();
@@ -378,7 +398,17 @@ async function loadTreeData(){
   settings={name:t.name,bg:t.bg,time:t.time_of_day,open:t.open_mode};setTitle();updSub();applyBg(t.bg);applyTime(t.time_of_day);
   await fetchLetters(true);
   if(role==='owner'&&isOpen())await loadOpen();
+  if(role==='owner')nudgeReshare();
 }
+function nudgeReshare(){
+  const k='lt_seen_'+treeId,seen=store.get(k),n=letters.length,today=new Date().toDateString();store.set(k,n);
+  if(seen===null||n<=seen||store.get('lt_nudged')===today)return;
+  store.set('lt_nudged',today);
+  $('reMsg').textContent='지난번에 본 뒤로 편지가 '+(n-seen)+'통 더 걸렸어요. 지금 링크를 한 번 더 올리면 아직 못 본 친구들도 편지를 걸어 줄 거예요.';
+  setTimeout(()=>{track('reshare_prompt');openV('reV')},1500);
+}
+$('reLater').onclick=()=>closeV('reV');
+$('reGo').onclick=()=>{track('reshare_click');closeV('reV');openShare()};
 async function fetchLetters(initial){
   if(!treeId)return;
   const {data,error}=await sb.from('letters').select('id,shape,color,nick,created_at').eq('tree_id',treeId).order('created_at').limit(1000);
@@ -415,9 +445,9 @@ $('openWrite').onclick=()=>{if(role==='owner'){openShare();return}if(role==='hom
 $('cancel').onclick=()=>closeV('writeV');
 $('rclose').onclick=()=>closeV('readV');
 ['writeV','readV','shareV','sentV','cardV','loginV'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)closeV(id)}));
-addEventListener('keydown',e=>{if(e.key==='Escape'){closeV('writeV');closeV('readV');closeV('shareV');closeV('sentV');closeV('cardV');closeV('loginV');if($('setV').classList.contains('on'))$('sCancel').click();if($('emailV').classList.contains('on'))$('eSkip').click()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeV('writeV');closeV('readV');closeV('shareV');closeV('sentV');closeV('cardV');closeV('reV');closeV('loginV');if($('setV').classList.contains('on'))$('sCancel').click();if($('emailV').classList.contains('on'))$('eSkip').click()}});
 
-applyRole();updCount();loadTreeData();
+applyRole();updCount();loadTreeData().then(()=>{track('visit');startFromInvite()},()=>track('visit'));
 
 function showLetter(L){
   $('rfrom').innerHTML='';
@@ -999,7 +1029,7 @@ $('wf').addEventListener('submit',async e=>{
   const owner=settings.name||'트리 주인';
   sprPos($('sentSpr'),L.shape,L.color,72);
   $('sentMsg').textContent=owner+'님 트리에 '+L.nick+'님의 편지가 걸렸어요. '+(settings.open==='instant'?owner+'님이 바로 읽을 수 있어요.':'12월 25일에 '+owner+'님이 열어 볼 거예요.');
-  $('sentMake').textContent=mine?'내 트리 보러 가기':'나도 트리 만들기';
+  $('sentMake').textContent=mine?'내 트리 보러 가기':'나도 편지 받아볼래';$('sentInvite').hidden=!!mine;
   setTimeout(()=>openV('sentV'),1200);
 });
 
