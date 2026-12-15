@@ -333,7 +333,7 @@ $('sf').addEventListener('submit',async e=>{e.preventDefault();
   try{
     if(role!=='owner'){
       const {data,error}=await sb.rpc('create_tree',{p_name:name,p_bg:p.bg,p_time:p.time,p_open:p.open,p_pass:pass});
-      if(error){if(/name_pass_taken/.test(error.message)){toast('같은 이름과 암호의 트리가 이미 있어요. 다른 암호를 써 주세요');$('sSave').disabled=false;return}throw error}
+      if(error){if(/name_unavailable|name_pass_taken/.test(error.message)){toast('사용할 수 없는 이름이에요. 이름을 변경해주세요.');$('sSave').disabled=false;$('owner').focus();$('owner').select();return}throw error}
       mine={id:data.id,key:data.owner_key};store.set('lt_myTree',mine);
       treeId=mine.id;history.replaceState(null,'','/t/'+treeId);
       letters=[];openMap={};if(modelsReady)rebuild();updCount();
