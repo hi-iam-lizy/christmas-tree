@@ -88,6 +88,7 @@ body[data-time=night] .more a,body[data-time=night] .sub b{color:#9fd0ff}
 .chk input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:#2f86c8}
 .mailline{margin:12px 0 0;font-size:14px;color:#50708f;text-align:center;word-break:break-all}
 .mailline b{color:var(--deep)}
+.mailedit{background:none;border:0;padding:4px 2px;margin-left:6px;color:#8ba0b4;font-size:12px;text-decoration:underline;cursor:pointer;vertical-align:baseline}
 .linkbox{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid #d6e6f3;border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:10px}
 .linkbox span{flex:1;white-space:pre-line;overflow-wrap:anywhere;font:22px/1.35 "Gamja Flower",cursive}
 .linkbox .ghost{min-height:44px;padding:6px 14px;font-size:17px}
@@ -407,7 +408,8 @@ let contact=null,emailCtx='create';
 async function loadContact(){if(role!=='owner'||!mine)return null;if(contact)return contact;
   const {data,error}=await sb.rpc('owner_contact',{p_id:treeId,p_key:mine.key});if(!error&&data)contact=data;return contact}
 function renderMail(){const el=$('shMail');if(role!=='owner'){el.hidden=true;return}el.hidden=false;el.textContent='';
-  if(contact&&contact.email&&contact.notify){const b=document.createElement('b');b.textContent=contact.email;el.append(b,document.createTextNode('로 24일 밤에 알림이 가요.'));return}
+  if(contact&&contact.email&&contact.notify){const b=document.createElement('b');b.textContent=contact.email;const ed=document.createElement('button');ed.type='button';ed.className='mailedit';ed.textContent='수정하기';ed.onclick=()=>{closeV('shareV');openEmail('share')};
+    el.append(b,document.createTextNode('로 24일 밤에 알림이 가요.'),ed);return}
   const btn=document.createElement('button');btn.type='button';btn.className='ghost wide';btn.textContent=contact&&contact.email?'24일 밤 알림 받기':'이메일 입력하기';
   btn.onclick=()=>{closeV('shareV');openEmail('share')};el.append(btn)}
 function openShare(){$('shLink').textContent=SHARE_T+'\n'+treeUrl();renderMail();openV('shareV');
