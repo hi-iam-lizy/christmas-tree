@@ -334,7 +334,8 @@ $('sf').addEventListener('submit',async e=>{e.preventDefault();
   try{
     if(role!=='owner'){
       const {data,error}=await sb.rpc('create_tree',{p_name:name,p_bg:p.bg,p_time:p.time,p_open:p.open,p_pass:pass});
-      if(error){if(/name_unavailable|name_pass_taken/.test(error.message)){toast('사용할 수 없는 이름이에요. 이름을 변경해주세요.');$('sSave').disabled=false;$('owner').focus();$('owner').select();return}throw error}
+      if(error){if(/too_many_attempts/.test(error.message)){toast('시도가 너무 많았어요. 10분 뒤에 다시 해 주세요');$('sSave').disabled=false;return}
+      if(/name_unavailable|name_pass_taken/.test(error.message)){toast('사용할 수 없는 이름이에요. 이름을 변경해주세요.');$('sSave').disabled=false;$('owner').focus();$('owner').select();return}throw error}
       mine={id:data.id,key:data.owner_key};store.set('lt_myTree',mine);
       treeId=mine.id;history.replaceState(null,'','/t/'+treeId);
       letters=[];openMap={};if(modelsReady)rebuild();updCount();
